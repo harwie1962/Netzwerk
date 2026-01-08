@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Erweiterte Mind Map - Tiefenanalyse</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 2.2em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 40px;
+            font-style: italic;
+        }
+
+        .mindmap {
+            position: relative;
+            min-height: 1400px;
+            margin: 40px 0;
+        }
+
+        .central-node {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #c31432 0%, #240b36 100%);
+            color: white;
+            padding: 30px 40px;
+            border-radius: 50%;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(195, 20, 50, 0.5);
+            z-index: 100;
+            max-width: 250px;
+            font-size: 1.2em;
+            line-height: 1.5;
+            border: 4px solid rgba(255,255,255,0.3);
+        }
+
+        .node {
+            position: absolute;
+            background: white;
+            border: 3px solid;
+            padding: 18px 24px;
+            border-radius: 15px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .node:hover {
+            transform: scale(1.08) rotate(1deg);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            z-index: 50;
+        }
+
+        .node h3 {
+            margin-bottom: 10px;
+            font-size: 1.05em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .node p {
+            font-size: 0.9em;
+            line-height: 1.5;
+            color: #444;
+        }
+
+        .node .connection {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #ccc;
+            font-size: 0.85em;
+            color: #666;
+            font-style: italic;
+        }
+
+        /* Farbkategorien */
+        .threat { border-color: #e74c3c; }
+        .threat h3 { color: #e74c3c; }
+
+        .actor { border-color: #e67e22; }
+        .actor h3 { color: #e67e22; }
+
+        .strategy { border-color: #f39c12; }
+        .strategy h3 { color: #f39c12; }
+
+        .symbolism { border-color: #9b59b6; }
+        .symbolism h3 { color: #9b59b6; }
+
+        .historical { border-color: #3498db; }
+        .historical h3 { color: #3498db; }
+
+        .psychological { border-color: #e91e63; }
+        .psychological h3 { color: #e91e63; }
+
+        .geopolitical { border-color: #16a085; }
+        .geopolitical h3 { color: #16a085; }
+
+        .infrastructure { border-color: #34495e; }
+        .infrastructure h3 { color: #34495e; }
+
+        /* SVG Verbindungslinien */
+        .connections {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .connection-line {
+            stroke: rgba(149, 165, 166, 0.3);
+            stroke-width: 2;
+            fill: none;
+            stroke-dasharray: 5, 5;
+        }
+
+        .connection-line.strong {
+            stroke: rgba(231, 76, 60, 0.4);
+            stroke-width: 3;
+            stroke-dasharray: none;
+        }
+
+        /* Positionierung - Kreisförmig um Zentrum */
+        .node-1 { top: 15%; left: 20%; max-width: 280px; }
+        .node-2 { top: 10%; left: 50%; transform: translateX(-50%); max-width: 300px; }
+        .node-3 { top: 15%; right: 15%; max-width: 280px; }
+        .node-4 { top: 35%; left: 5%; max-width: 260px; }
+        .node-5 { top: 35%; right: 5%; max-width: 280px; }
+        .node-6 { top: 60%; left: 8%; max-width: 270px; }
+        .node-7 { top: 60%; right: 8%; max-width: 270px; }
+        .node-8 { bottom: 15%; left: 18%; max-width: 290px; }
+        .node-9 { bottom: 10%; left: 50%; transform: translateX(-50%); max-width: 300px; }
+        .node-10 { bottom: 15%; right: 18%; max-width: 280px; }
+        .node-11 { top: 48%; left: 2%; max-width: 240px; }
+        .node-12 { top: 48%; right: 2%; max-width: 240px; }
+
+        .analysis-section {
+            margin-top: 50px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+        }
+
+        .analysis-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 5px solid;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .analysis-card h3 {
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .analysis-card ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .analysis-card li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        .analysis-card li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+        }
+
+        .card-red { border-left-color: #e74c3c; }
+        .card-red h3 { color: #e74c3c; }
+
+        .card-blue { border-left-color: #3498db; }
+        .card-blue h3 { color: #3498db; }
+
+        .card-purple { border-left-color: #9b59b6; }
+        .card-purple h3 { color: #9b59b6; }
+
+        .card-green { border-left-color: #16a085; }
+        .card-green h3 { color: #16a085; }
+
+        @media (max-width: 1400px) {
+            .mindmap { min-height: 1800px; }
+            .node { max-width: 220px !important; font-size: 0.9em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🕸️ Erweiterte Assoziations-Map: Hybride Kriegsführung</h1>
+        <p class="subtitle">Verflechtung von Symbolik, Psychologie und geopolitischer Strategie</p>
+        
+        <div class="mindmap">
+            <svg class="connections" width="100%" height="100%">
+                <!-- Hauptverbindungen zum Zentrum -->
+                <line class="connection-line strong" x1="50%" y1="50%" x2="20%" y2="15%" />
+                <line class="connection-line strong" x1="50%" y1="50%" x2="50%" y2="10%" />
+                <line class="connection-line strong" x1="50%" y1="50%" x2="80%" y2="15%" />
+                <line class="connection-line strong" x1="50%" y1="50%" x2="8%" y2="35%" />
+                <line class="connection-line strong" x1="50%" y1="50%" x2="92%" y2="35%" />
+                <line class="connection-line strong" x1="50%" y1="50%" x2="10%" y2="60%" />
+                <line class="connection-line strong" x1="50%" y1="50%" x2="90%" y2="60%" />
+                <line class="connection-line strong" x1="50%" y1="50%" x2="18%" y2="85%" />
+                <line class="connection-line strong" x1="50%" y1="50%" x2="50%" y2="90%" />
+                <line class="connection-line strong" x1="50%" y1="50%" x2="82%" y2="85%" />
+                
+                <!-- Querverbindungen -->
+                <line class="connection-line" x1="20%" y1="15%" x2="50%" y2="10%" />
+                <line class="connection-line" x1="80%" y1="15%" x2="92%" y2="35%" />
+                <line class="connection-line" x1="8%" y1="35%" x2="10%" y2="60%" />
+                <line class="connection-line" x1="90%" y1="60%" x2="82%" y2="85%" />
+            </svg>
+
+            <div class="central-node">
+                ⚠️ HYBRIDE BEDROHUNG<br>
+                <small style="font-size: 0.8em;">Kreml-gesteuerte Operation</small>
+            </div>
+
+            <!-- Knoten mit erweiterten Assoziationen -->
+            <div class="node node-1 threat">
+                <h3>🎯 Soft Targets</h3>
+                <p><strong>Ehemalige Regierungsmitglieder</strong><br>
+                Reduzierter Personenschutz nach Amtszeit<br>
+                Beispiel: Zimmermann (hoher Symbolwert)</p>
+                <div class="connection">
+                    ↔ Parallele zu Litwinenko, Skripal-Affäre: Demonstrative Strafaktionen
+                </div>
+            </div>
+
+            <div class="node node-2 symbolism">
+                <h3>🌋 Vulkan-Codename</h3>
+                <p><strong>Kamtschatka-Assoziation</strong><br>
+                Russischer Fernost-Bezug<br>
+                Eruptive, zerstörerische Symbolik<br>
+                Geologische Metapher für politische Eruption</p>
+                <div class="connection">
+                    ↔ "Vulkanisches Gefühl" = Intuitive Wahrnehmung brodelnder Bedrohung
+                </div>
+            </div>
+
+            <div class="node node-3 actor">
+                <h3>🎭 Kreml-Netzwerke</h3>
+                <p><strong>GRU, FSB, Wagner-Nachfolger</strong><br>
+                Deniable Operations<br>
+                Operieren in Grauzone zwischen Staat & "Privatakteure"</p>
+                <div class="connection">
+                    ↔ Historisch: KGB-Tradition der aktiven Maßnahmen (активные мероприятия)
+                </div>
+            </div>
+
+            <div class="node node-4 symbolism">
+                <h3>⚡ Z-Symbolik</h3>
+                <p><strong>"Zombie" = Entmenschlichung</strong><br>
+                Reduktion auf ideologische Hülle<br>
+                Millitärisches Erkennungszeichen wird zur Identity<br>
+                Faschistische Ästhetik der Einheit</p>
+                <div class="connection">
+                    ↔ SS-Runen, Hakenkreuz: Symbole als Stammes-Marker & Abgrenzung
+                </div>
+            </div>
+
+            <div class="node node-5 psychological">
+                <h3>🧠 Psychologie der Symbolik</h3>
+                <p><strong>Autoritäre Persönlichkeit</strong><br>
+                Bedürfnis nach klaren Feindbildern<br>
+                Reduktion komplexer Realität auf binäre Codes<br>
+                Tribalismus durch visuelle Marker</p>
+                <div class="connection">
+                    ↔ Erich Fromm: "Flucht vor der Freiheit" - Sehnsucht nach Unterwerfung
+                </div>
+            </div>
+
+            <div class="node node-6 historical">
+                <h3>📜 Historische Parallelen</h3>
+                <p><strong>Reichstagsbrand 1933</strong><br>
+                <strong>Nord Stream-Sabotage</strong><br>
+                False Flag Operations zur Legitimation<br>
+                Schaffung von "Sachzwängen"</p>
+                <div class="connection">
+                    ↔ Strategie: Krise erzeugen → als Retter inszenieren
+                </div>
+            </div>
+
+            <div class="node node-7 strategy">
+                <h3>♟️ Geisel-Diplomatie</h3>
+                <p><strong>Asymmetrische Kriegsführung</strong><br>
+                Erpressung durch Personenkontrolle<br>
+                Ziel: Ukraine-Verhandlungen erzwingen<br>
+                Leverage durch Angst</p>
+                <div class="connection">
+                    ↔ Iran 1979, Nordkorea: Geiseln als diplomatische Währung
+                </div>
+            </div>
+
+            <div class="node node-8 infrastructure">
+                <h3>⚙️ Kritische Infrastruktur</h3>
+                <p><strong>Energieversorgung, Kommunikation, Transport</strong><br>
+                Cyberangriffe auf KRITIS<br>
+                Sabotage-Drohung als Druckmittel<br>
+                "Ganz schön was abbekommen"</p>
+                <div class="connection">
+                    ↔ Colonial Pipeline (USA), Wanna Cry: Präzedenzfälle hybrider Angriffe
+                </div>
+            </div>
+
+            <div class="node node-9 geopolitical">
+                <h3>🌍 Ukraine-Kontext</h3>
+                <p><strong>Sieg um jeden Preis</strong><br>
+                Territorialverlust = Gesichtsverlust<br>
+                Eskalation als einziger Ausweg<br>
+                Westliche Erschöpfung abwarten</p>
+                <div class="connection">
+                    ↔ Sun Tzu: "Umwege können der direkteste Weg sein" - indirekte Strategie
+                </div>
+            </div>
+
+            <div class="node node-10 psychological">
+                <h3>🎪 Theater der Grausamkeit</h3>
+                <p><strong>Demonstrative Gewalt</strong><br>
+                Öffentliche Exekution als Abschreckung<br>
+                Botschaft: "Niemand ist sicher"<br>
+                Erzeugung kollektiver Paranoia</p>
+                <div class="connection">
+                    ↔ IS-Hinrichtungsvideos, Cartel-Violence: Terror durch Visualisierung
+                </div>
+            </div>
+
+            <div class="node node-11 threat">
+                <h3>🔮 Präkognitive Warnung</h3>
+                <p><strong>"Vulkanisches Gefühl"</strong><br>
+                Unbewusste Mustererkennung<br>
+                Bauchgefühl als Frühwarnsystem<br>
+                "Hoffentlich Unrecht haben"</p>
+                <div class="connection">
+                    ↔ Gerd Gigerenzer: "Bauchentscheidungen" - Intuition als verdichtete Erfahrung
+                </div>
+            </div>
+
+            <div class="node node-12 strategy">
+                <h3>⏰ Timing & Momentum</h3>
+                <p><strong>Politischer Übergang</strong><br>
+                Neue Regierung = Orientierungsphase<br>
+                Sicherheitslücken ausnutzen<br>
+                Window of Opportunity</p>
+                <div class="connection">
+                    ↔ Pearl Harbor, Jom-Kippur-Krieg: Angriff in Momenten reduzierter Wachsamkeit
+                </div>
+            </div>
+        </div>
+
+        <div class="analysis-section">
+            <div class="analysis-card card-red">
+                <h3>🎯 Threat-Ebenen-Analyse</h3>
+                <ul>
+                    <li><strong>Persönlich:</strong> Exponierte Personen mit Symbolkraft (Zimmermann)</li>
+                    <li><strong>Infrastruktur:</strong> KRITIS-Angriffe zur Destabilisierung</li>
+                    <li><strong>Psychologisch:</strong> Kollektive Verunsicherung der Bevölkerung</li>
+                    <li><strong>Politisch:</strong> Erzwingung von Verhandlungen unter Druck</li>
+                    <li><strong>Symbolisch:</strong> Demonstration von Macht & Reichweite</li>
+                </ul>
+            </div>
+
+            <div class="analysis-card card-blue">
+                <h3>🔗 Assoziative Querverbindungen</h3>
+                <ul>
+                    <li><strong>Kamtschatka → Peripherie:</strong> Angriff aus unerwarteter Richtung</li>
+                    <li><strong>Vulkan → Eruption:</strong> Lange Latenz, plötzliche Eskalation</li>
+                    <li><strong>Z → Zombie:</strong> Ideologisch Tote, mechanisch Funktionierende</li>
+                    <li><strong>Symbolik → Identität:</strong> Reduktion von Menschen auf Zeichen</li>
+                    <li><strong>Geiseln → Leverage:</strong> Menschen als strategische Assets</li>
+                </ul>
+            </div>
+
+            <div class="analysis-card card-purple">
+                <h3>🧩 Systemische Muster</h3>
+                <ul>
+                    <li><strong>Hybride Kriegsführung:</strong> Verschmelzung von Krieg & Frieden</li>
+                    <li><strong>Deniability:</strong> Staatliche Akteure hinter "privaten" Masken</li>
+                    <li><strong>Narrativ-Kontrolle:</strong> Symbole schaffen Wirklichkeit</li>
+                    <li><strong>Asymmetrische Eskalation:</strong> Schwäche durch Radikalisierung kompensieren</li>
+                    <li><strong>Zeitfenster-Exploitation:</strong> Politische Übergänge als Gelegenheit</li>
+                </ul>
+            </div>
+
+            <div class="analysis-card card-green">
+                <h3>🎭 Psychologische Dimensionen</h3>
+                <ul>
+                    <li><strong>Autoritäre Ästhetik:</strong> Faszination durch Klarheit & Stärke</li>
+                    <li><strong>Entmenschlichung:</strong> Gegner zu Objekten degradieren</li>
+                    <li><strong>Kollektiv-Identität:</strong> Individuum verschmilzt mit Symbol</li>
+                    <li><strong>Angst als Waffe:</strong> Terror erzeugt Lähmung & Unterwerfung</li>
+                    <li><strong>Intuitive Wahrnehmung:</strong> "Vulkanisches Gefühl" als Mustererkennung</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('.node').forEach(node => {
+            node.addEventListener('click', function() {
+                // Pulse-Effekt
+                this.style.transform = 'scale(1.15) rotate(2deg)';
+                this.style.boxShadow = '0 15px 40px rgba(231, 76, 60, 0.4)';
+                
+                // Verbundene Linien highlighten
+                const connections = document.querySelectorAll('.connection-line');
+                connections.forEach(line => {
+                    line.style.stroke = 'rgba(231, 76, 60, 0.6)';
+                    line.style.strokeWidth = '4';
+                });
+                
+                setTimeout(() => {
+                    this.style.transform = '';
+                    this.style.boxShadow = '';
+                    connections.forEach(line => {
+                        line.style.stroke = '';
+                        line.style.strokeWidth = '';
+                    });
+                }, 500);
+            });
+        });
+
+        // Parallax-Effekt bei Mausbewegung
+        document.addEventListener('mousemove', (e) => {
+            const nodes = document.querySelectorAll('.node');
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            
+            const deltaX = (e.clientX - centerX) / centerX;
+            const deltaY = (e.clientY - centerY) / centerY;
+            
+            nodes.forEach((node, index) => {
+                const depth = (index % 3 + 1) * 5;
+                node.style.transform = `translate(${deltaX * depth}px, ${deltaY * depth}px)`;
+            });
+        });
+    </script>
+</body>
+</html>
